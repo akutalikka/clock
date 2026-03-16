@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Clock Practice</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background-color: #f0f4f8;
+            margin: 0;
+            padding: 10px;
+        }
+
+        .container {
+            background: white;
+            padding: 15px;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            max-width: 450px;
+            width: 95%;
+        }
+
+        .top-row {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin-bottom: 15px;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        #clock-canvas {
+            background-color: #fff;
+            border-radius: 50%;
+        }
+
+        .check-area {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            flex: 1;
+            min-width: 140px;
+        }
+
+        #check-btn {
+            padding: 15px;
+            font-size: 18px;
+            font-weight: bold;
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            width: 100%;
+            box-shadow: 0 3px 0 #388E3C;
+        }
+
+        #message {
+            font-size: 1.1rem;
+            font-weight: bold;
+            height: 30px;
+            text-align: center;
+        }
+
+        .selection-area {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            border-top: 1px solid #eee;
+            padding-top: 10px;
+        }
+
+        .option-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            justify-content: center;
+        }
+
+        .box {
+            min-width: 48px;
+            height: 48px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 2px solid #ccc;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 1.1rem;
+            background: white;
+            user-select: none;
+        }
+
+        .box.wide { width: 95px; height: 44px; font-size: 0.95rem; }
+        .box.selected { background: #2196F3; color: white; border-color: #1976D2; }
+
+        h3 { margin: 0 0 5px 0; color: #555; text-align: center; font-size: 1rem; }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div class="top-row">
+            <canvas id="clock-canvas" width="200" height="200"></canvas>
+            <div class="check-area">
+                <button id="check-btn">CHECK</button>
+                <div id="message"></div>
+            </div>
+        </div>
+
+        <div class="selection-area">
+            <div>
+                <h3>Minutes</h3>
+                <div class="option-group" id="minutes-group">
+                    <div class="box" data-val="5">5</div>
+                    <div class="box" data-val="10">10</div>
+                    <div class="box" data-val="15">15</div>
+                    <div class="box" data-val="20">20</div>
+                    <div class="box" data-val="25">25</div>
+                    <div class="box" data-val="0"></div>
+                </div>
+            </div>
+
+            <div class="option-group" id="rel-group">
+                <div class="box wide" data-val="past">past</div>
+                <div class="box wide" data-val="half past">half past</div>
+                <div class="box wide" data-val="to">to</div>
+                <div class="box wide" data-val="o'clock">o'clock</div>
+            </div>
+
+            <div>
+                <h3>Hours</h3>
+                <div class="option-group" id="hours-row-1"></div>
+                <div class="option-group" id="hours-row-2" style="margin-top:8px;"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('clock-canvas');
+        const ctx = canvas.getContext('2d');
+        const radius = canvas.height / 2;
+        ctx.translate(radius, radius);
+        const drawRadius = radius * 0.90;
+
+        let targetHour = 0;
+        let targetMinute = 0;
+
+        const row1 = document.getElementById('hours-row-1');
+        const row2 = document.getElementById('hours-row-2');
+        for (let i = 1; i <= 12; i++) {
+            const div = document.createElement('div');
+            div.className = 'box';
+            div.innerText = i;
+            div.dataset.val = i;
+            if (i <= 6) row1.appendChild(div); else row2.appendChild(div);
+        }
+
+        document.querySelectorAll('.option-group').forEach(group => {
+            group.addEventListener('click', (e) => {
+                const target = e.target.closest('.box');
+                if (target) {
+                    if (group.id.startsWith('hours-row')) {
+                        document.querySelectorAll('[id^="hours-row"] .box').forEach(b => b.classList.remove('selected'));
+                    } else {
+                        group.querySelectorAll('.box').forEach(b => b.classList.remove('selected'));
+                    }
+                    target.classList.add('selected');
+                }
+            });
+        });
+
+        function drawClock(h, m) {
+            ctx.clearRect(-radius, -radius, canvas.width, canvas.height);
+            ctx.beginPath();
+            ctx.arc(0, 0, drawRadius, 0, 2 * Math.PI);
+            ctx.fillStyle = 'white';
+            ctx.fill();
+            ctx.strokeStyle = '#333';
+            ctx.lineWidth = 4;
+            ctx.stroke();
+
+            ctx.font = "bold 16px Arial";
+            ctx.textBaseline = "middle";
+            ctx.textAlign = "center";
+            ctx.fillStyle = "#333";
+            for (let num = 1; num <= 12; num++) {
+                let ang = num * Math.PI / 6;
+                ctx.rotate(ang);
+                ctx.translate(0, -drawRadius * 0.8);
+                ctx.rotate(-ang);
+                ctx.fillText(num.toString(), 0, 2); 
+                ctx.rotate(ang);
+                ctx.translate(0, drawRadius * 0.8);
+                ctx.rotate(-ang);
+            }
+
+            drawHand((m * Math.PI / 30), drawRadius * 0.8, 3, "#2196F3");
+            let hourPos = (h * Math.PI / 6) + (m * Math.PI / 360);
+            drawHand(hourPos, drawRadius * 0.5, 6, "#333");
+            ctx.beginPath(); ctx.arc(0, 0, 5, 0, 2 * Math.PI);
+            ctx.fillStyle = "#333"; ctx.fill();
+        }
+
+        function drawHand(pos, length, width, color) {
+            ctx.beginPath(); ctx.lineWidth = width; ctx.lineCap = "round";
+            ctx.strokeStyle = color; ctx.moveTo(0, 0); ctx.rotate(pos);
+            ctx.lineTo(0, -length); ctx.stroke(); ctx.rotate(-pos);
+        }
+
+        function randomizeTime() {
+            targetHour = Math.floor(Math.random() * 12) + 1;
+            targetMinute = Math.floor(Math.random() * 12) * 5;
+            drawClock(targetHour, targetMinute);
+            document.querySelectorAll('.box').forEach(b => b.classList.remove('selected'));
+        }
+
+        function showMessage(text, color, duration) {
+            const msgDiv = document.getElementById('message');
+            msgDiv.innerText = text;
+            msgDiv.style.color = color;
+            setTimeout(() => { if (msgDiv.innerText === text) msgDiv.innerText = ''; }, duration);
+        }
+
+        document.getElementById('check-btn').addEventListener('click', () => {
+            const selMin = document.querySelector('#minutes-group .selected');
+            const selRel = document.querySelector('#rel-group .selected');
+            const selHour = document.querySelector('[id^="hours-row"] .selected');
+
+            const relVal = selRel ? selRel.dataset.val : null;
+            const hourVal = selHour ? parseInt(selHour.dataset.val) : null;
+            const minVal = selMin ? parseInt(selMin.dataset.val) : 0;
+
+            const minNeeded = (relVal === "past" || relVal === "to");
+            if (!relVal || !hourVal || (minNeeded && !selMin)) {
+                showMessage("Select the time!", "#d4a017", 2000);
+                return;
+            }
+
+            let isCorrect = false;
+            const nextHour = (targetHour % 12) + 1;
+
+            if (relVal === "o'clock" && targetMinute === 0 && hourVal === targetHour) {
+                isCorrect = true;
+            } else if (relVal === "half past" && targetMinute === 30 && hourVal === targetHour) {
+                // In English: 6:30 is Half Past 6
+                isCorrect = true;
+            } else if (relVal === "past" && targetMinute > 0 && targetMinute <= 25 && minVal === targetMinute && hourVal === targetHour) {
+                isCorrect = true;
+            } else if (relVal === "to" && targetMinute >= 35 && minVal === (60 - targetMinute) && hourVal === nextHour) {
+                isCorrect = true;
+            }
+
+            if (isCorrect) {
+                showMessage("Correct!", "green", 1500);
+                setTimeout(randomizeTime, 1500);
+            } else {
+                showMessage("Wrong! Try again", "red", 3000);
+            }
+        });
+
+        randomizeTime();
+    </script>
+</body>
+</html>
